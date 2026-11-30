@@ -761,8 +761,7 @@
 
   <script>
     /* ==========================================================================
-       CLEAN SWEEP OS — Core Kernel, Nika Mascot, Live Game Cartridges & 8 Apps
-       Build Version: 2026-11-30.1
+       CLEAN SWEEP OS — GitHub Pages & Chromebook Safe Build (2026-11-30.1)
        ========================================================================== */
 
     const CURRENT_BUILD = "2026-11-30.1";
@@ -771,6 +770,37 @@
       SETTINGS: "cleansweep_settings_v2",
       GAME_LINKS: "cleansweep_gamelinks_v2",
       RELOAD_LOCK: "cleansweep_reloaded_build"
+    };
+
+    const SafeStorage = {
+      get(key, fallback = null) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val !== null ? val : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      },
+      set(key, val) {
+        try {
+          window.localStorage.setItem(key, val);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      },
+      getSession(key) {
+        try {
+          return window.sessionStorage.getItem(key);
+        } catch (e) {
+          return null;
+        }
+      },
+      setSession(key, val) {
+        try {
+          window.sessionStorage.setItem(key, val);
+        } catch (e) {}
+      }
     };
 
     /* --------------------------------------------------------------------------
@@ -797,7 +827,6 @@
         const h = canvas.height;
         ctx.clearRect(0, 0, w, h);
 
-        // Draw on a strict 32x32 virtual grid so every canvas gets crisp pixel art
         const s = w / 32;
         const px = (x, y, pw, ph, color) => {
           ctx.fillStyle = color;
@@ -807,27 +836,26 @@
         const laugh = isLaughing();
         const bob = laugh ? (frame % 2 === 0 ? -1 : 1) : 0;
 
-        // Curly Monkey Tail (right side)
+        // Curly Monkey Tail
         px(23, 18 + bob, 4, 2, "#111111");
         px(26, 14 + bob, 2, 5, "#111111");
         px(24, 12 + bob, 3, 2, "#111111");
-        px(23, 13 + bob, 2, 2, "#f8f9fa"); // tail swirl highlight
+        px(23, 13 + bob, 2, 2, "#f8f9fa");
 
-        // Lean Wukong-style Body & Limbs (side profile facing left)
-        px(13, 15 + bob, 7, 9, "#141414"); // slim torso
-        px(14, 16 + bob, 5, 7, "#222222"); // low-poly facet shading
-        // White body swirls
+        // Lean Wukong-style Body & Limbs
+        px(13, 15 + bob, 7, 9, "#141414");
+        px(14, 16 + bob, 5, 7, "#222222");
         px(15, 17 + bob, 3, 1, "#ffffff");
         px(17, 18 + bob, 1, 2, "#ffffff");
         px(15, 19 + bob, 2, 1, "#ffffff");
 
-        // Agile Front & Back Arms
+        // Arms
         px(9, 16 + bob, 4, 2, "#141414");
         px(8, 18 + bob, 2, 4, "#141414");
-        px(9, 19 + bob, 1, 1, "#ffffff"); // arm swirl
+        px(9, 19 + bob, 1, 1, "#ffffff");
 
         px(18, 16 + bob, 3, 5, "#0d0d0d");
-        px(19, 18 + bob, 1, 2, "#ffffff"); // shoulder swirl
+        px(19, 18 + bob, 1, 2, "#ffffff");
 
         // Lean Legs
         px(12, 24, 3, 5, "#141414");
@@ -838,16 +866,14 @@
         // Side-Profile Head & Jaw
         const headY = 7 + bob;
         px(9, headY + 2, 11, 7, "#1a1a1a");
-        px(7, headY + 4, 5, 5, "#2b2b2b"); // muzzle facing left
+        px(7, headY + 4, 5, 5, "#2b2b2b");
 
-        // Big Grin / Animated Laugh Mouth
+        // Grin / Animated Laugh
         if (laugh) {
-          // Wide open laughing jaw + teeth
           px(7, headY + 6, 6, 4, "#000000");
           px(8, headY + 6, 4, 1, "#ffffff");
           px(8, headY + 9, 4, 1, "#ffffff");
           px(9, headY + 7, 3, 2, "#e63946");
-          // Floating pixel laugh sparks ("HA!")
           if (frame % 2 === 0) {
             px(2, 3, 2, 2, "#ffd166");
             px(27, 4, 2, 2, "#66fcf1");
@@ -856,19 +882,18 @@
             px(26, 2, 2, 2, "#ffd166");
           }
         } else {
-          // Iconic wide toothy grin
           px(7, headY + 6, 6, 2, "#ffffff");
           px(8, headY + 7, 1, 1, "#111111");
           px(10, headY + 7, 1, 1, "#111111");
           px(12, headY + 6, 1, 1, "#111111");
         }
 
-        // White Cloud-Like Hair Covering Eyes (Low-poly puffy cloud clusters)
+        // White Cloud-Like Hair Covering Eyes
         px(8, headY - 3, 12, 5, "#dfe7fd");
         px(6, headY - 1, 15, 5, "#ffffff");
-        px(7, headY + 2, 12, 3, "#e2eafc"); // hangs right over eyes!
+        px(7, headY + 2, 12, 3, "#e2eafc");
         px(9, headY - 4, 8, 2, "#ffffff");
-        px(11, headY - 2, 4, 2, "#cddafd"); // cloud facet shadow
+        px(11, headY - 2, 4, 2, "#cddafd");
       }
 
       function startAnimationLoop() {
@@ -892,6 +917,8 @@
     /* --------------------------------------------------------------------------
        2. VIRTUAL FILE SYSTEM (VFS) WITH LIVE /GAMES CARTRIDGE SYNC
        -------------------------------------------------------------------------- */
+    const CLOSE_SCRIPT_TAG = "</scr" + "ipt>";
+
     const EXAMPLE_CUSTOM_GAME_HTML = `<!DOCTYPE html>
 <html>
 <head>
@@ -912,7 +939,7 @@
     const keys = {};
     window.addEventListener('keydown', e => { keys[e.key] = true; if (over && e.key === ' ') reset(); });
     window.addEventListener('keyup', e => keys[e.key] = false);
-    function reset() { px = 195; score = 0; hazards.length = 0; over = false; document.getElementById('sc').textContent = 0; }
+    function reset() { px = 195; score = 0; hazards.length = 0; over = false; document.getElementById('sc').textContent = '0'; }
     setInterval(() => {
       if (!over) hazards.push({ x: Math.random() * 396, y: -20, vy: 2.5 + Math.min(4, score / 25) });
     }, 550);
@@ -944,7 +971,7 @@
       requestAnimationFrame(loop);
     }
     loop();
-  <\/script>
+  ${CLOSE_SCRIPT_TAG}
 </body>
 </html>`;
 
@@ -982,17 +1009,15 @@
     let VFS = loadVFS();
 
     function loadVFS() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.VFS);
-        if (raw) return JSON.parse(raw);
-      } catch (e) {}
+      const raw = SafeStorage.get(STORAGE_KEYS.VFS);
+      if (raw) {
+        try { return JSON.parse(raw); } catch (e) {}
+      }
       return JSON.parse(JSON.stringify(DefaultVFS));
     }
 
     function saveVFS() {
-      try {
-        localStorage.setItem(STORAGE_KEYS.VFS, JSON.stringify(VFS));
-      } catch (e) {}
+      SafeStorage.set(STORAGE_KEYS.VFS, JSON.stringify(VFS));
     }
 
     function writeVFSFile(folderPath, fileName, content, mime = "text/plain") {
@@ -1047,7 +1072,7 @@ ${content}
 } catch (err) {
   document.body.innerHTML = '<pre style="color:#ff6b6b;padding:16px;">JS Game Error:\\n' + err.stack + '</pre>';
 }
-<\/script>
+${CLOSE_SCRIPT_TAG}
 </body>
 </html>`;
       }
@@ -1066,12 +1091,11 @@ ${content}
     };
 
     let Settings = (() => {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-        return raw ? { ...DefaultSettings, ...JSON.parse(raw) } : { ...DefaultSettings };
-      } catch (e) {
-        return { ...DefaultSettings };
+      const raw = SafeStorage.get(STORAGE_KEYS.SETTINGS);
+      if (raw) {
+        try { return { ...DefaultSettings, ...JSON.parse(raw) }; } catch (e) {}
       }
+      return { ...DefaultSettings };
     })();
 
     function applySettings() {
@@ -1091,7 +1115,7 @@ ${content}
           desktop.classList.add(Settings.wallpaperMode);
         }
       }
-      try { localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(Settings)); } catch (e) {}
+      SafeStorage.set(STORAGE_KEYS.SETTINGS, JSON.stringify(Settings));
     }
 
     /* --------------------------------------------------------------------------
@@ -1141,8 +1165,8 @@ ${content}
 
         const winEl = document.createElement("section");
         winEl.className = "window active";
-        winEl.style.width = `${Math.min(width, desktop.clientWidth - 16)}px`;
-        winEl.style.height = `${Math.min(height, desktop.clientHeight - 16)}px`;
+        winEl.style.width = `${Math.min(width, Math.max(260, desktop.clientWidth - 16))}px`;
+        winEl.style.height = `${Math.min(height, Math.max(180, desktop.clientHeight - 16))}px`;
         winEl.style.left = `${36 + offset}px`;
         winEl.style.top = `${20 + offset}px`;
         winEl.style.zIndex = ++zCounter;
@@ -1277,7 +1301,7 @@ ${content}
     })();
 
     /* --------------------------------------------------------------------------
-       5. APPLICATIONS (All 8 Required Apps + Live /Games Cartridge Support)
+       5. APPLICATIONS & LIVE /GAMES CARTRIDGES
        -------------------------------------------------------------------------- */
     let unsavedEditorsCount = 0;
 
@@ -1308,8 +1332,8 @@ ${content}
       WindowManager.createWindow({
         title: `PLAYING: ${fileName}`,
         icon: "🕹️",
-        width: 540,
-        height: 430,
+        width: 560,
+        height: 450,
         onClose() {
           if (unsubscribe) unsubscribe();
         },
@@ -1361,8 +1385,8 @@ ${content}
       WindowManager.createWindow({
         title: "NIKA: FLOOD ESCAPE",
         icon: "🌊",
-        width: 450,
-        height: 500,
+        width: 460,
+        height: 520,
         onClose() {
           if (animId) cancelAnimationFrame(animId);
         },
@@ -1373,7 +1397,7 @@ ${content}
               <button class="retro-btn small primary" id="fe-restart">RESTART</button>
             </div>
             <div style="position:relative;flex:1;display:flex;justify-content:center;align-items:center;background:#090c10;border:2px solid #000;">
-              <canvas id="fe-canvas" width="380" height="390" tabindex="0"></canvas>
+              <canvas id="fe-canvas" width="380" height="410" tabindex="0"></canvas>
             </div>
             <div style="font-size:11px;text-align:center;">Controls: <strong>A / D</strong> or <strong>Left / Right</strong> to Move | <strong>W / Up / Space</strong> to Jump</div>
           `;
@@ -1382,7 +1406,7 @@ ${content}
           const ctx = canvas.getContext("2d");
           const scoreEl = body.querySelector("#fe-score");
           const bestEl = body.querySelector("#fe-best");
-          let best = Number(localStorage.getItem("nika_fe_best") || 0);
+          let best = Number(SafeStorage.get("nika_fe_best", "0") || 0);
           bestEl.textContent = best;
 
           const sprite = document.createElement("canvas");
@@ -1415,12 +1439,12 @@ ${content}
           }
 
           function resetGame() {
-            player = { x: 174, y: 310, w: 28, h: 28, vx: 0, vy: 0, grounded: false };
-            platforms = [{ x: 110, y: 345, w: 160, h: 14, type: "normal", vx: 0 }];
-            for (let y = 280; y > -2000; y -= 62) {
+            player = { x: 174, y: 330, w: 28, h: 28, vx: 0, vy: 0, grounded: false };
+            platforms = [{ x: 110, y: 365, w: 160, h: 14, type: "normal", vx: 0 }];
+            for (let y = 300; y > -2000; y -= 62) {
               platforms.push(spawnPlatform(y));
             }
-            waterY = 410;
+            waterY = 430;
             cameraY = 0;
             maxHeight = 0;
             lastMilestone = 0;
@@ -1479,8 +1503,8 @@ ${content}
                 }
               }
 
-              if (player.y - cameraY < 145) {
-                cameraY = player.y - 145;
+              if (player.y - cameraY < 150) {
+                cameraY = player.y - 150;
               }
               const topMost = platforms[platforms.length - 1].y;
               if (topMost > cameraY - 300) {
@@ -1489,16 +1513,16 @@ ${content}
 
               const floodSpeed = 0.85 + Math.min(1.6, maxHeight / 600);
               waterY -= floodSpeed;
-              if (waterY > cameraY + 440) waterY = cameraY + 440;
+              if (waterY > cameraY + 460) waterY = cameraY + 460;
 
-              const currentM = Math.max(0, Math.floor((310 - player.y) / 10));
+              const currentM = Math.max(0, Math.floor((330 - player.y) / 10));
               if (currentM > maxHeight) {
                 maxHeight = currentM;
                 scoreEl.textContent = maxHeight;
                 if (maxHeight > best) {
                   best = maxHeight;
                   bestEl.textContent = best;
-                  try { localStorage.setItem("nika_fe_best", String(best)); } catch (e) {}
+                  SafeStorage.set("nika_fe_best", String(best));
                 }
                 if (maxHeight - lastMilestone >= 50) {
                   lastMilestone = maxHeight;
@@ -1540,16 +1564,16 @@ ${content}
 
             if (gameOver) {
               ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
-              ctx.fillRect(30, 130, 320, 115);
+              ctx.fillRect(30, 140, 320, 115);
               ctx.strokeStyle = "#ffd166";
-              ctx.strokeRect(30, 130, 320, 115);
+              ctx.strokeRect(30, 140, 320, 115);
               ctx.fillStyle = "#ffd166";
               ctx.font = "bold 20px monospace";
-              ctx.fillText("FLOODED!", 138, 168);
+              ctx.fillText("FLOODED!", 138, 178);
               ctx.fillStyle = "#ffffff";
               ctx.font = "13px monospace";
-              ctx.fillText(`Climbed: ${maxHeight}m  |  Best: ${best}m`, 86, 196);
-              ctx.fillText("Press SPACE or RESTART", 102, 222);
+              ctx.fillText(`Climbed: ${maxHeight}m  |  Best: ${best}m`, 86, 206);
+              ctx.fillText("Press SPACE or RESTART", 102, 232);
             }
 
             animId = requestAnimationFrame(loop);
@@ -1561,7 +1585,6 @@ ${content}
     }
 
     const Apps = {
-      /* APP 1: MY FILES */
       fileExplorer(initialFolder = "/") {
         let currentPath = initialFolder;
         let unsubscribe = null;
@@ -1569,8 +1592,8 @@ ${content}
         WindowManager.createWindow({
           title: "My Files",
           icon: "📁",
-          width: 560,
-          height: 390,
+          width: 580,
+          height: 410,
           onClose() { if (unsubscribe) unsubscribe(); },
           render(body) {
             body.innerHTML = `
@@ -1671,7 +1694,6 @@ ${content}
         });
       },
 
-      /* APP 2: SWEEPPAD */
       textEditor(initial = { folderPath: "/Documents", fileName: "untitled.txt", content: "" }) {
         let folderPath = initial.folderPath || "/Documents";
         let fileName = initial.fileName || "untitled.txt";
@@ -1680,8 +1702,8 @@ ${content}
         WindowManager.createWindow({
           title: `SweepPad - ${fileName}`,
           icon: "📝",
-          width: 540,
-          height: 400,
+          width: 560,
+          height: 420,
           onClose() {
             if (dirty) {
               unsavedEditorsCount = Math.max(0, unsavedEditorsCount - 1);
@@ -1754,7 +1776,6 @@ ${content}
         });
       },
 
-      /* APP 3: CALC-64 */
       calculator() {
         WindowManager.createWindow({
           title: "Calc-64",
@@ -1793,13 +1814,12 @@ ${content}
         });
       },
 
-      /* APP 4: PIXELVIEW */
       imageViewer(initialSrc = "", initialName = "No Image") {
         WindowManager.createWindow({
           title: `PixelView - ${initialName}`,
           icon: "🖼️",
-          width: 500,
-          height: 390,
+          width: 520,
+          height: 410,
           render(body, win) {
             let zoom = 1;
             let rot = 0;
@@ -1845,13 +1865,12 @@ ${content}
         });
       },
 
-      /* APP 5: BOOMBOX */
       mediaPlayer(initialSrc = "", initialName = "No Media", mime = "") {
         WindowManager.createWindow({
           title: `BoomBox - ${initialName}`,
           icon: "🎵",
-          width: 460,
-          height: 340,
+          width: 480,
+          height: 350,
           render(body, win) {
             body.innerHTML = `
               <div class="toolbar">
@@ -1866,7 +1885,7 @@ ${content}
             const loadMedia = (src, name, type) => {
               stage.innerHTML = "";
               if (!src) {
-                stage.innerHTML = `<div style="color:#66fcf1;text-align:center;">Select an MP3, WAV, OGG, MP4, or WebM file to play.</div>`;
+                stage.innerHTML = `<div style="color:#66fcf1;">Select an MP3, WAV, OGG, MP4, or WebM file to play.</div>`;
                 return;
               }
               const isVideo = type.startsWith("video/") || /\.(mp4|webm)$/.test(name.toLowerCase());
@@ -1892,13 +1911,12 @@ ${content}
         });
       },
 
-      /* APP 6: DOCREADER */
       pdfViewer(initialSrc = "", initialName = "No PDF Selected") {
         WindowManager.createWindow({
           title: `DocReader - ${initialName}`,
           icon: "📕",
-          width: 560,
-          height: 420,
+          width: 580,
+          height: 440,
           render(body, win) {
             body.innerHTML = `
               <div class="toolbar">
@@ -1934,13 +1952,12 @@ ${content}
         });
       },
 
-      /* APP 7: CONTROL DECK */
       settings() {
         WindowManager.createWindow({
           title: "Control Deck",
           icon: "⚙️",
-          width: 450,
-          height: 410,
+          width: 460,
+          height: 420,
           render(body) {
             body.innerHTML = `
               <div class="retro-inset" style="padding:10px;display:flex;flex-direction:column;gap:10px;">
@@ -2015,26 +2032,23 @@ ${content}
         });
       },
 
-      /* APP 8: ARCADE DECK */
       gameLauncher() {
         let unsubscribe = null;
         let savedLinks = (() => {
-          try {
-            return JSON.parse(localStorage.getItem(STORAGE_KEYS.GAME_LINKS)) || [
-              { title: "2048 (GitHub Pages)", url: "https://play2048.co/" }
-            ];
-          } catch (e) { return []; }
+          const raw = SafeStorage.get(STORAGE_KEYS.GAME_LINKS);
+          if (raw) {
+            try { return JSON.parse(raw); } catch (e) {}
+          }
+          return [{ title: "2048 (Web)", url: "https://play2048.co/" }];
         })();
 
-        const saveLinks = () => {
-          try { localStorage.setItem(STORAGE_KEYS.GAME_LINKS, JSON.stringify(savedLinks)); } catch (e) {}
-        };
+        const saveLinks = () => SafeStorage.set(STORAGE_KEYS.GAME_LINKS, JSON.stringify(savedLinks));
 
         WindowManager.createWindow({
           title: "Arcade Deck",
           icon: "🎮",
-          width: 620,
-          height: 450,
+          width: 640,
+          height: 460,
           onClose() { if (unsubscribe) unsubscribe(); },
           render(body) {
             body.innerHTML = `
@@ -2072,7 +2086,6 @@ ${content}
             const renderDeck = () => {
               cartGrid.innerHTML = "";
 
-              // 1. Built-in Nika: Flood Escape
               const feCard = document.createElement("div");
               feCard.className = "game-card";
               feCard.innerHTML = `
@@ -2088,7 +2101,6 @@ ${content}
               feCard.querySelector("#play-fe").onclick = launchFloodEscapeWindow;
               cartGrid.appendChild(feCard);
 
-              // 2. Dynamic /Games Folder Code Cartridges
               const gamesDir = VFS["/Games"];
               if (gamesDir && Array.isArray(gamesDir.children)) {
                 gamesDir.children.forEach(fileName => {
@@ -2119,7 +2131,6 @@ ${content}
                 });
               }
 
-              // 3. GitHub Pages Links
               linkGrid.innerHTML = "";
               savedLinks.forEach((item, idx) => {
                 const card = document.createElement("div");
@@ -2140,8 +2151,8 @@ ${content}
                   WindowManager.createWindow({
                     title: item.title,
                     icon: "🌐",
-                    width: 620,
-                    height: 450,
+                    width: 640,
+                    height: 460,
                     render(gBody) {
                       gBody.innerHTML = `
                         <div class="toolbar" style="justify-content:space-between;">
@@ -2258,13 +2269,13 @@ ${content}
         e.stopPropagation();
         startMenu.classList.toggle("hidden");
       };
-      document.getElementById("nika-pill").onclick = () => NikaMascot.triggerLaugh(2000);
-
       document.addEventListener("click", e => {
         if (!e.target.closest("#start-menu") && !e.target.closest("#btn-start")) {
           startMenu.classList.add("hidden");
         }
       });
+
+      document.getElementById("nika-pill").onclick = () => NikaMascot.triggerLaugh(2000);
 
       document.getElementById("btn-check-update").onclick = () => {
         startMenu.classList.add("hidden");
@@ -2294,12 +2305,12 @@ ${content}
         const latest = data.version;
 
         if (latest && latest !== CURRENT_BUILD) {
-          if (sessionStorage.getItem(STORAGE_KEYS.RELOAD_LOCK) === latest) return;
+          if (SafeStorage.getSession(STORAGE_KEYS.RELOAD_LOCK) === latest) return;
           window.pendingUpdateVersion = latest;
           if (unsavedEditorsCount > 0) {
             document.getElementById("update-banner").classList.remove("hidden");
           } else {
-            sessionStorage.setItem(STORAGE_KEYS.RELOAD_LOCK, latest);
+            SafeStorage.setSession(STORAGE_KEYS.RELOAD_LOCK, latest);
             const url = new URL(window.location.href);
             url.searchParams.set("v", latest);
             window.location.replace(url.toString());
@@ -2314,7 +2325,7 @@ ${content}
 
     document.getElementById("btn-reload-now").onclick = () => {
       if (window.pendingUpdateVersion) {
-        sessionStorage.setItem(STORAGE_KEYS.RELOAD_LOCK, window.pendingUpdateVersion);
+        SafeStorage.setSession(STORAGE_KEYS.RELOAD_LOCK, window.pendingUpdateVersion);
       }
       location.reload();
     };
@@ -2361,7 +2372,11 @@ ${content}
       setInterval(() => checkForUpdates(false), 45000);
     }
 
-    window.addEventListener("DOMContentLoaded", runBootSequence);
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", runBootSequence);
+    } else {
+      runBootSequence();
+    }
   </script>
 </body>
 </html>
